@@ -1,0 +1,16 @@
+{
+  "name": "Gladius Arcis : Custodes Civitatis",
+  "short_name": "Gladius Arcis",
+  "description": "Simili de Thy Sword : glaive, bouclier et arc pour défendre la Citadelle.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#070b1c",
+  "theme_color": "#0a0f24",
+  "lang": "fr",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gladius Arcis : Custodes Civitatis</title>
+  <meta name="description" content="Simili de Thy Sword : un jeu d'action et de plateformes à l'épée, au bouclier et à l'arc pour défendre la Citadelle. Campagne en huit étapes, un ou deux joueurs, Lice d'Honneur, Armurier de la Guilde. Clavier ou manette." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="La salle de jeux" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="Gladius Arcis : Custodes Civitatis" />
+  <meta property="og:description" content="Simili de Thy Sword : glaive, bouclier et arc pour défendre la Citadelle. Campagne en huit étapes, un ou deux joueurs, duel et survie." />
+  <meta property="og:url" content="https://gladius-arcis-custodes-civitatis.vercel.app/" />
+  <meta property="og:image" content="https://gladius-arcis-custodes-civitatis.vercel.app/img/partage.jpg?v=1" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Gladius Arcis : un gardien de la Citadelle, glaive levé, devant une herse" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://gladius-arcis-custodes-civitatis.vercel.app/img/partage.jpg?v=1" />
+  <meta name="theme-color" content="#0a0f24" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Gladius Arcis" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="app-frame">
+  <header id="top-bar">
+    <div class="bar-left" aria-hidden="true"></div>
+    <div class="bar-title">Gladius Arcis</div>
+    <div class="bar-actions">
+      <button class="mini-btn" id="btn-bar-pause" type="button">Pause (Échap)</button>
+      <button class="mini-btn" id="btn-bar-rules" type="button">Règles</button>
+      <button class="mini-btn" id="btn-bar-sound" type="button">Son : ON</button>
+      <button class="mini-btn" id="btn-bar-fs" type="button">Plein écran (F)</button>
+      <button class="mini-btn" id="btn-bar-hub" type="button">Retour à la salle</button>
+    </div>
+  </header>
+
+  <div id="stage">
+    <canvas id="game-canvas" width="960" height="544"></canvas>
+  </div>
+
+  <!-- TITRE -->
+  <section class="overlay" id="screen-title">
+    <div class="panel">
+      <h1>GLADIUS ARCIS</h1>
+      <div class="subtitle">Custodes Civitatis : les gardiens de la Citadelle</div>
+      <div class="homage">Simili de Thy Sword</div>
+      <div class="menu-stats">
+        <div>Bourse : <span class="gold-badge" id="menu-gold">0 deniers</span></div>
+        <div>Campagne : <strong id="menu-progress">Nouvelle campagne</strong></div>
+        <div>Difficulté : <strong id="menu-diff-label">Normal</strong></div>
+        <div>Manettes : <strong id="hud-pads">0</strong></div>
+      </div>
+      <div class="btn-grid">
+        <button class="primary" data-action="camp1" type="button">Campagne : un gardien</button>
+        <button class="primary" data-action="camp2" type="button">Campagne : deux gardiens</button>
+        <button id="btn-resume" data-action="resume" type="button">Reprendre la campagne</button>
+        <button data-action="duel" type="button">Lice d'Honneur : duel à deux</button>
+        <button data-action="survival" type="button">Lice d'Honneur : survie</button>
+        <button data-action="shop" type="button">Armurier de la Guilde</button>
+        <button data-action="rules" type="button">Règles et commandes</button>
+        <button data-action="guide" type="button">Comment jouer</button>
+        <button data-action="fs" type="button">Plein écran (F)</button>
+      </div>
+      <p class="credit">Sub umbra alarum tuarum. Le glaive défend, le bouclier protège, l'arc avertit.</p>
+    </div>
+  </section>
+
+  <!-- PREPARATION -->
+  <section class="overlay hidden" id="screen-setup">
+    <div class="panel">
+      <h2 id="setup-heading">Préparation</h2>
+      <div id="setup-survival" class="hidden setup-choice">
+        <span>Gardiens :</span>
+        <button type="button" id="btn-surv-1" class="primary">Un seul</button>
+        <button type="button" id="btn-surv-2">Deux</button>
+      </div>
+      <div class="setup-columns">
+        <div class="player-box">
+          <div class="pillar-title">Joueur 1 (clavier ZQSD ou manette 1)</div>
+          <div class="selector-row">
+            <button type="button" id="p1-prev">&lt;</button>
+            <strong id="p1-name">Custos</strong>
+            <button type="button" id="p1-next">&gt;</button>
+          </div>
+          <div class="order-title" id="p1-title"></div>
+          <div class="order-desc" id="p1-desc"></div>
+          <div class="order-stats" id="p1-stats"></div>
+        </div>
+        <div class="player-box" id="p2-setup-box">
+          <div class="pillar-title">Joueur 2 (flèches ou manette 2)</div>
+          <div class="selector-row">
+            <button type="button" id="p2-prev">&lt;</button>
+            <strong id="p2-name">Sagittarius</strong>
+            <button type="button" id="p2-next">&gt;</button>
+          </div>
+          <div class="order-title" id="p2-title"></div>
+          <div class="order-desc" id="p2-desc"></div>
+          <div class="order-stats" id="p2-stats"></div>
+        </div>
+      </div>
+      <p class="note" id="setup-resume-note"></p>
+      <div class="row-between">
+        <button type="button" id="btn-setup-back">Retour au menu</button>
+        <button type="button" class="primary" id="btn-setup-start">Partir</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHOIX DE SALLE -->
+  <section class="overlay hidden" id="screen-route">
+    <div class="panel">
+      <h2 id="route-heading">Quelle salle traverser ?</h2>
+      <div id="route-buttons" class="route-buttons"></div>
+    </div>
+  </section>
+
+  <!-- ARMURIER -->
+  <section class="overlay hidden" id="screen-shop">
+    <div class="panel">
+      <div class="row-between">
+        <h2>Armurier de la Guilde</h2>
+        <div>Bourse : <span class="gold-badge" id="shop-gold">0 deniers</span></div>
+      </div>
+      <div class="shop-tabs">
+        <button type="button" class="shop-tab primary" data-tab="arms">Armes et rations</button>
+        <button type="button" class="shop-tab" data-tab="relics">Reliques</button>
+        <button type="button" class="shop-tab" data-tab="blessings">Bénédictions</button>
+      </div>
+      <div class="shop-grid" id="shop-items"></div>
+      <div class="row-between">
+        <button type="button" id="btn-shop-back">Retour au menu</button>
+        <button type="button" class="primary hidden" id="btn-shop-next">Étape suivante</button>
+        <button type="button" class="danger mini-btn" id="btn-reset-save">Effacer la sauvegarde</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGLES -->
+  <section class="overlay hidden" id="screen-rules">
+    <div class="panel">
+      <h2>Règles et commandes</h2>
+      <table class="controls-table">
+        <thead><tr><th>Action</th><th>Joueur 1</th><th>Joueur 2</th><th>Manette</th></tr></thead>
+        <tbody>
+          <tr><td>Déplacement</td><td>ZQSD ou WASD (flèches en solo)</td><td>Flèches</td><td>Stick gauche ou croix</td></tr>
+          <tr><td>Saut, double saut (Sagittarius)</td><td>Espace</td><td>Entrée ou M</td><td>A</td></tr>
+          <tr><td>Coup d'arme, trois coups enchaînés</td><td>C</td><td>J ou pavé 1</td><td>Y</td></tr>
+          <tr><td>Fente (maintenir puis relâcher)</td><td>C maintenu</td><td>J maintenu</td><td>Y maintenu</td></tr>
+          <tr><td>Parade, garde</td><td>V</td><td>I ou pavé 2</td><td>Gâchette gauche</td></tr>
+          <tr><td>Tir à l'arc ou à l'arbalète</td><td>E ou G</td><td>K ou Ctrl droit</td><td>X ou gâchette droite</td></tr>
+          <tr><td>Esquive</td><td>Maj gauche ou R</td><td>L ou pavé 0</td><td>B ou bumpers</td></tr>
+          <tr><td>Ration de soin</td><td>X</td><td>U ou pavé 3</td><td>Back</td></tr>
+          <tr><td>Descendre d'une plateforme fine, échelle</td><td>S</td><td>Flèche bas</td><td>Stick bas</td></tr>
+          <tr><td>Pause</td><td>Échap</td><td>Échap</td><td>Start</td></tr>
+        </tbody>
+      </table>
+      <div class="rules-text">
+        <p><strong>1. Parade.</strong> Levez le bouclier à l'instant où l'ennemi frappe : la parade active repousse l'assaillant et ouvre une riposte qui double vos dégâts. Plus tard, le bouclier ne fait que réduire le coup.</p>
+        <p><strong>2. Fente.</strong> Maintenez le coup d'arme puis relâchez : elle brise la garde du mercenaire.</p>
+        <p><strong>3. Carquois.</strong> Les flèches sont comptées. Celles qui se plantent dans le bois ou la pierre se ramassent en passant dessus.</p>
+        <p><strong>4. Ponts de bois.</strong> Ils craquent si l'on s'y attarde, puis se rebâtissent. Les plateformes fines se traversent par en dessous.</p>
+        <p><strong>5. Herse.</strong> Vainquez toutes les vagues et la herse s'ouvre à l'est. Les coffres livrent des deniers pour l'Armurier.</p>
+      </div>
+      <div class="row-end"><button type="button" class="primary" id="btn-rules-back">Fermer</button></div>
+    </div>
+  </section>
+
+  <!-- BILAN -->
+  <section class="overlay hidden" id="screen-end">
+    <div class="panel narrow">
+      <h2 id="end-title">Étape franchie</h2>
+      <p id="end-subtitle"></p>
+      <div id="end-rewards"></div>
+      <div class="row-center">
+        <button type="button" id="btn-end-menu">Menu principal</button>
+        <button type="button" class="hidden" id="btn-end-shop">Armurier</button>
+        <button type="button" class="primary" id="btn-end-next">Suite</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-version" id="app-version">Gladius Arcis</div>
+  <noscript>Ce jeu a besoin de JavaScript.</noscript>
+</div>
+<script src="js/socle.js"></script>
+<script src="js/tactile.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/sauvegarde.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/entrees.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/ennemis.js"></script>
+<script src="js/rendu.js"></script>
+<script src="js/campagne.js"></script>
+<script src="js/interface.js"></script>
+<script src="js/jeu.js"></script>
+<script src="js/extras.js"></script>
+</body>
+</html>
