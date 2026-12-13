@@ -46,8 +46,8 @@ const snap = async (n, el) => {
 };
 
 // A scene: the bot fights `frames` images of a stage, then the game is frozen on a still image
-async function scene({ step, np = 1, frames, o1, o2, route = 'A', mode = 'campaign', keepBoss = false }) {
-  await page.evaluate(({ step, np, frames, o1, o2, route, mode }) => {
+async function scene({ step, np = 1, frames, o1, o2, route = 'A', mode = 'campaign', stopBoss = false }) {
+  await page.evaluate(({ step, np, frames, o1, o2, route, mode, stopBoss }) => {
     const G = window.__gladius, game = G.game;
     const sd = G.saveData();
     if (o1) sd.p1Order = o1;
@@ -59,6 +59,7 @@ async function scene({ step, np = 1, frames, o1, o2, route = 'A', mode = 'campai
     else G.startDuel();
     const memos = [0, 1].map(() => ({ ration: 0, parryCd: 0, parryHold: 0, atkT: 0, shootCd: 0 }));
     for (let i = 0; i < frames && game.state === 'playing'; i++) {
+      if (stopBoss) { const b = game.enemies.find((e) => e.def.boss && !e.dead && e.spawnT <= 0); if (b && b.hp / b.maxHp < 0.7) break; }
       const ins = game.players.map((p, k) => {
         if (p.dead) return G.NO_INPUT;
         p.hp = Math.max(p.hp, 3);   // the heroes never die in the photos
@@ -67,9 +68,10 @@ async function scene({ step, np = 1, frames, o1, o2, route = 'A', mode = 'campai
       G.updateGame(1 / 60, ins);
     }
     game.state = 'paused';
+    game.banner.t = 0;
     hideAllOverlays();
     updateHud();
-  }, { step, np, frames, o1, o2, route, mode });
+  }, { step, np, frames, o1, o2, route, mode, stopBoss });
   await page.waitForTimeout(500);
 }
 
@@ -86,7 +88,7 @@ await snap(6);
 await scene({ mode: 'duel', frames: 420, o1: 'miles', o2: 'custos' }); await snap(7);
 await page.evaluate(() => { const g = window.__gladius; g.game.state = 'title'; g.game.step = 5; g.saveData().run = { step: 5, routes: {} }; showRouteChoice(5); });
 await snap(8);
-await scene({ step: 8, np: 2, frames: 1000, o1: 'custos', o2: 'miles' }); await snap(9);
+await scene({ step: 8, np: 2, frames: 2400, o1: 'custos', o2: 'miles', stopBoss: true }); await snap(9);
 
 // Share banner: a frozen scene of the last stage on the right, the title on the left
 await scene({ step: 7, np: 1, frames: 1300, o1: 'custos' });
