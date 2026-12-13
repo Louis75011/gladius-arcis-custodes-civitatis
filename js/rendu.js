@@ -7,6 +7,7 @@
    ========================================================================= */
 const art = { sky: null, far: null, mid: null, world: null, front: null, vignette: null, glow: null, glowCool: null, light: null, themeName: "" };
 const spriteCache = new Map();
+const FIGHTER_ZOOM = 1.25;   // fighters are drawn a quarter larger than their hit box: easier to read on a small screen
 
 function mk(w, h) {
   const c = document.createElement("canvas");
@@ -300,7 +301,7 @@ function buildFront(th) {
   art.front = mk(w, VIEW_H);
   const g = art.front.getContext("2d");
   if (typeof g.filter === "string") g.filter = "blur(2.5px)";
-  g.fillStyle = "rgba(6,6,14,0.78)";
+  g.fillStyle = "rgba(6,6,14,0.5)";
   // two heavy columns and hanging chains, mostly near the edges
   g.fillRect(-10, 0, 54, VIEW_H);
   g.fillRect(w - 44, 0, 54, VIEW_H);
@@ -634,7 +635,7 @@ function getSprite(kind, id, anim, k, frame, nframes, flash) {
   let c = spriteCache.get(key);
   if (c) return c;
   const spec = specFor(kind, id);
-  const sc = kind === "p" ? 1 : ENEMIES[id].h / 44;
+  const sc = (kind === "p" ? 1 : ENEMIES[id].h / 44) * FIGHTER_ZOOM;
   c = mk(120 * sc, 120 * sc);
   const g = c.getContext("2d");
   drawFighter(g, spec, poseOf(anim, nframes ? frame / nframes : 0, k), sc, {});
@@ -709,7 +710,8 @@ function drawSprite(sprite, cx, feetY, face, scale, alpha, rot) {
   if (rot) ctx.rotate(rot);
   ctx.scale(face < 0 ? -1 : 1, 1);
   if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
-  ctx.drawImage(sprite, -60 * scale, -108 * scale, w, h);
+  const k = w / 120;   // the sprite is drawn at its own resolution, feet on the point, centred
+  ctx.drawImage(sprite, -60 * k, -108 * k, w, h);
   ctx.restore();
 }
 
@@ -1075,11 +1077,11 @@ function drawHud() {
       ctx.fillRect(x + 9 + q * 8, y + 45, 3, 2);
     }
     // ready dots
-    ctx.fillStyle = p.dodgeCd <= 0 ? "#9be08a" : "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(x + 128, y + 41, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = p.parryCd <= 0 ? "#6fb1ff" : "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(x + 142, y + 41, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.dodgeCd <= 0 ? "#9be08a" : "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(x + 118, y + 41, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.parryCd <= 0 ? "#6fb1ff" : "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(x + 146, y + 41, 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "rgba(244,235,217,0.8)"; ctx.font = "10px sans-serif";
-    ctx.fillText("esq", x + 120, y + 55); ctx.fillText("par", x + 135, y + 55);
-    if (game.mode !== "duel") { ctx.fillStyle = "#9be08a"; ctx.font = "bold 12px sans-serif"; ctx.fillText("✚ " + game.rations, x + 158, y + 45); }
+    ctx.fillText("esq.", x + 108, y + 55); ctx.fillText("par.", x + 136, y + 55);
+    if (game.mode !== "duel") { ctx.fillStyle = "#9be08a"; ctx.fillRect(x + 160, y + 36, 3, 11); ctx.fillRect(x + 156, y + 40, 11, 3); ctx.font = "bold 12px sans-serif"; ctx.fillText(String(game.rations), x + 170, y + 46); }
     if (p.dead) { ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(x, y, 190, 60); ctx.fillStyle = "#ff9a9a"; ctx.font = "bold 12px sans-serif"; ctx.fillText(p.respawnT > 0 ? "Tombé : retour dans " + Math.ceil(p.respawnT) + " s" : "Tombé", x + 10, y + 34); }
   });
   // centre: stage, lives, deniers
@@ -1158,7 +1160,7 @@ function renderGame() {
   drawLights();
   // foreground with depth blur, parallax 1.3
   const gx = -((camx * 1.3) % 960);
-  ctx.globalAlpha = 0.9;
+  ctx.globalAlpha = 0.8;
   ctx.drawImage(art.front, Math.round(gx + sx * 1.5), sy * 1.2);
   ctx.drawImage(art.front, Math.round(gx + 960 + sx * 1.5), sy * 1.2);
   ctx.globalAlpha = 1;
