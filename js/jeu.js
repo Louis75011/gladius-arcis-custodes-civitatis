@@ -162,6 +162,6 @@ requestAnimationFrame(mainLoop);
 // Hook for the automated checks (outils/controle.mjs, outils/acces.mjs)
 window.__gladius = {
   game, saveData: () => saveData, LEVELS, ENEMIES, ORDERS, CAMPAIGN, fps,
-  loadLevel, probeFlight, tileAt, makePlayer, spawnEnemy, startCampaign, startSurvival, startDuel, beginStage,
+  loadLevel, probeFlight, tileAt, moveBody, makePlayer, spawnEnemy, startCampaign, startSurvival, startDuel, beginStage,
   updateGame, resetPlayers, hurtEnemy, tryHitPlayer, queueWave, NO_INPUT, endStage, levelForStep, showOverlay, openShop, chooseRoute, needsRoute, liveEnemyCount
 };

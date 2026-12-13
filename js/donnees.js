@@ -114,19 +114,19 @@ const LEVELS = {
     traps: [{ t: "brasero", x: 25 }],
     torches: [[4, 12], [12, 10], [22, 12], [30, 10], [38, 12], [44, 10]],
     chests: [[8, 13], [30, 11], [43, 11]],
-    spawns: [[2, 15], [45, 15], [15, 11], [37, 13]],
+    spawns: [[2, 15], [41, 15], [15, 11], [37, 13]],
     waves: [[["pillard", 2]], [["pillard", 2], ["archer", 1]], [["furieux", 2], ["archer", 1], ["pillard", 1]]]
   },
   porta: {
     id: "porta", name: "Porte de la Citadelle", latin: "Porta Arcis", w: 52, open: false, theme: "hall",
     lore: "La herse vous barre le passage : il faut vaincre la garnison de pillards.",
-    plats: [[5, 9, 13, "="], [12, 16, 11, "="], [19, 23, 13, "="], [26, 30, 13, "="], [24, 28, 9, "="], [33, 37, 11, "="], [40, 44, 13, "="]],
+    plats: [[5, 9, 13, "="], [12, 16, 11, "="], [19, 23, 13, "="], [26, 30, 13, "="], [24, 28, 11, "="], [33, 37, 11, "="], [40, 44, 13, "="]],
     blocks: [[17, 18, 14, 14], [38, 39, 14, 14]],
     ladders: [[35, 11, 14]],
     traps: [{ t: "herse", x: 22 }, { t: "brasero", x: 31 }, { t: "herse", x: 41 }],
-    torches: [[3, 11], [10, 9], [20, 11], [31, 11], [42, 11], [48, 11]],
+    torches: [[3, 11], [10, 9], [20, 11], [31, 11], [42, 11], [47, 11]],
     chests: [[7, 13], [35, 11]],
-    spawns: [[2, 15], [48, 15], [14, 11], [42, 13]],
+    spawns: [[2, 15], [46, 15], [14, 11], [42, 13]],
     waves: [[["pillard", 3]], [["mercenarius", 1], ["pillard", 2]], [["mercenarius", 2], ["archer", 2]]]
   },
   armamentarium: {
@@ -138,7 +138,7 @@ const LEVELS = {
     traps: [{ t: "brasero", x: 18 }, { t: "brasero", x: 36 }, { t: "herse", x: 31 }],
     torches: [[3, 11], [11, 9], [22, 9], [34, 11], [43, 9], [49, 11]],
     chests: [[10, 11], [27, 9], [45, 11]],
-    spawns: [[2, 15], [49, 15], [16, 13], [33, 13]],
+    spawns: [[2, 15], [46, 15], [16, 13], [33, 13]],
     waves: [[["mercenarius", 2]], [["furieux", 3], ["archer", 1]], [["mercenarius", 2], ["pillard", 2], ["archer", 1]]]
   },
   claustrum: {
@@ -150,7 +150,7 @@ const LEVELS = {
     traps: [{ t: "brasero", x: 28 }, { t: "brasero", x: 14 }],
     torches: [[5, 11], [13, 10], [21, 11], [28, 9], [35, 11], [44, 10]],
     chests: [[6, 12], [28, 10], [43, 11]],
-    spawns: [[2, 15], [49, 15], [13, 11], [35, 12]],
+    spawns: [[2, 15], [46, 15], [13, 11], [35, 12]],
     waves: [[["pillard", 2], ["sophiste", 1]], [["mercenarius", 1], ["sophiste", 2]], [["furieux", 2], ["sophiste", 2], ["archer", 1]]]
   },
   aqueductus: {
@@ -163,19 +163,19 @@ const LEVELS = {
     traps: [{ t: "brasero", x: 35 }],
     torches: [[3, 12], [8, 11], [21, 9], [26, 12], [40, 9], [47, 12], [52, 11]],
     chests: [[7, 13], [22, 11], [41, 11]],
-    spawns: [[2, 15], [53, 15], [21, 13], [39, 13]],
+    spawns: [[2, 15], [50, 15], [21, 13], [39, 13]],
     waves: [[["pillard", 3], ["archer", 2]], [["mercenarius", 2], ["furieux", 2]], [["capitaine", 1]]]
   },
   sacellum: {
     id: "sacellum", name: "Chapelle Haute", latin: "Sacellum Altum", w: 52, open: false, theme: "chapel",
     lore: "Sous les vitraux, des sophistes profanent l'autel. Chassez-les.",
     plats: [[4, 8, 13, "="], [11, 15, 11, "="], [18, 22, 13, "="], [25, 30, 11, "="], [27, 32, 9, "="], [34, 38, 13, "="], [41, 46, 11, "="], [14, 19, 9, "="]],
-    blocks: [[23, 24, 14, 14], [48, 49, 13, 14]],
+    blocks: [[23, 24, 14, 14]],
     ladders: [[6, 13, 14], [43, 11, 14]],
     traps: [{ t: "brasero", x: 21 }, { t: "brasero", x: 40 }],
     torches: [[3, 12], [9, 10], [16, 8], [29, 8], [36, 12], [47, 10]],
     chests: [[6, 13], [29, 9], [44, 11]],
-    spawns: [[2, 15], [49, 15], [13, 11], [36, 13]],
+    spawns: [[2, 15], [46, 15], [13, 11], [36, 13]],
     waves: [[["sophiste", 2], ["pillard", 2]], [["mercenarius", 2], ["sophiste", 2]], [["furieux", 3], ["sophiste", 2], ["archer", 2]]]
   },
   cisterna: {
@@ -188,7 +188,7 @@ const LEVELS = {
     traps: [{ t: "herse", x: 17 }, { t: "herse", x: 34 }],
     torches: [[3, 12], [11, 11], [18, 8], [27, 12], [35, 9], [45, 11]],
     chests: [[6, 13], [18, 10], [46, 13]],
-    spawns: [[2, 15], [49, 15], [17, 12], [34, 13]],
+    spawns: [[2, 15], [46, 15], [17, 12], [34, 13]],
     waves: [[["pillard", 3], ["furieux", 2]], [["archer", 3], ["mercenarius", 1]], [["mercenarius", 2], ["furieux", 3], ["sophiste", 1]]]
   },
   campanile: {
@@ -200,7 +200,7 @@ const LEVELS = {
     traps: [{ t: "brasero", x: 22 }],
     torches: [[2, 11], [13, 9], [22, 11], [29, 5], [37, 11], [41, 9]],
     chests: [[4, 13], [27, 7], [36, 9]],
-    spawns: [[2, 15], [41, 15], [13, 11], [29, 11], [8, 9]],
+    spawns: [[2, 15], [38, 15], [13, 11], [29, 11], [8, 9]],
     waves: [[["archer", 2], ["sophiste", 2]], [["furieux", 3], ["mercenarius", 2]], [["grand_sophiste", 1]]]
   },
   custodes: {
@@ -212,29 +212,29 @@ const LEVELS = {
     traps: [{ t: "herse", x: 22 }, { t: "brasero", x: 30 }, { t: "herse", x: 39 }, { t: "brasero", x: 52 }],
     torches: [[3, 11], [10, 7], [22, 11], [29, 9], [38, 11], [47, 9], [53, 11]],
     chests: [[6, 13], [30, 11], [48, 11]],
-    spawns: [[2, 15], [53, 15], [15, 11], [31, 11], [38, 13]],
+    spawns: [[2, 15], [50, 15], [15, 11], [31, 11], [38, 13]],
     waves: [[["mercenarius", 3], ["archer", 2]], [["furieux", 4], ["pillard", 2]], [["capitaine", 1], ["mercenarius", 2]]]
   },
   turris: {
     id: "turris", name: "Donjon Central", latin: "Turris Maior", w: 40, open: false, theme: "keep",
     lore: "L'Usurpateur siège dans le donjon, entouré de ses hommes. La Citadelle se joue ici.",
-    plats: [[3, 8, 13, "="], [31, 36, 13, "="], [12, 17, 11, "="], [22, 27, 11, "="], [17, 22, 8, "="]],
+    plats: [[2, 9, 13, "="], [29, 35, 13, "="], [11, 17, 11, "="], [22, 28, 11, "="], [17, 22, 9, "="]],
     blocks: [],
     ladders: [[5, 13, 14], [34, 13, 14]],
     traps: [{ t: "brasero", x: 14 }, { t: "brasero", x: 25 }],
-    torches: [[2, 11], [10, 9], [19, 6], [28, 9], [37, 11]],
-    chests: [[4, 13], [34, 13]],
-    spawns: [[2, 15], [37, 15], [14, 11], [24, 11]],
+    torches: [[2, 11], [10, 9], [19, 7], [28, 9], [37, 11]],
+    chests: [[4, 13], [32, 13]],
+    spawns: [[2, 15], [34, 15], [14, 11], [24, 11]],
     waves: [[["usurpateur", 1]]]
   },
   lice: {
     id: "lice", name: "Lice d'Honneur", latin: "Lista Honoris", w: 30, open: false, theme: "lice", arena: true,
     lore: "Une lice pour les duels d'honneur : à armes égales.",
-    plats: [[3, 8, 13, "="], [21, 26, 13, "="], [10, 19, 11, "="], [1, 5, 9, "="], [24, 28, 9, "="], [12, 17, 7, "="]],
+    plats: [[3, 8, 13, "="], [21, 26, 13, "="], [10, 19, 11, "="], [1, 5, 11, "="], [24, 28, 11, "="], [12, 17, 9, "="]],
     blocks: [],
     ladders: [],
     traps: [{ t: "brasero", x: 15 }],
-    torches: [[2, 12], [14, 9], [27, 12], [15, 5]],
+    torches: [[2, 12], [14, 7], [27, 12], [15, 5]],
     chests: [],
     spawns: [[3, 15], [26, 15], [14, 11], [6, 13], [23, 13]],
     waves: []

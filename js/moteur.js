@@ -134,6 +134,14 @@ function moveBody(e, dt, ignoreOneWay) {
   e.onGround = false;
   e.hitWall = 0;
   e.landTile = "";
+  // pushed into a wall by something else (separation, knock-back): put the body back outside, or the
+  // landing test below would "land" it on the wall tiles and lift it up the wall one tile per frame
+  {
+    const q0 = Math.floor((e.y + 1) / TILE), q1 = Math.floor((e.y + e.h - 1) / TILE);
+    const cl = Math.floor(e.x / TILE), cr = Math.floor((e.x + e.w) / TILE);
+    for (let r = q0; r <= q1; r++) if (isSolid(tileAt(cl, r))) { e.x = (cl + 1) * TILE + 0.001; break; }
+    for (let r = q0; r <= q1; r++) if (isSolid(tileAt(cr, r))) { e.x = cr * TILE - e.w - 0.001; break; }
+  }
   // horizontal
   if (e.vx !== 0) {
     let nx = e.x + e.vx * dt;

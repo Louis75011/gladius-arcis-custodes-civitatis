@@ -66,6 +66,12 @@ function prepareLevelArt(def, grid) {
   art.themeName = def.theme;
   art.th = th;
   art.interior = !def.open;
+  warmQueue.length = 0;
+  const types = new Set();
+  (def.waves || []).forEach((w) => w.forEach(([t]) => types.add(t)));
+  if (game.mode === "duel" || def.arena) ORDER_IDS.forEach((id) => queueWarm("p", id));
+  else [saveData.p1Order, saveData.p2Order].forEach((id) => queueWarm("p", id || "custos"));
+  types.forEach((t) => queueWarm("e", t));
   // sky
   art.sky = mk(VIEW_W, VIEW_H);
   {
@@ -96,7 +102,7 @@ function prepareLevelArt(def, grid) {
   buildFront(th);
   buildWorld(def, grid, th);
   if (!art.glow) { art.glow = makeGlow(160, "#ffb050"); art.glowCool = makeGlow(160, "#8fb8ff"); art.hole = makeHole(220); }
-  art.light = art.light || mk(VIEW_W, VIEW_H);
+  art.light = art.light || mk(VIEW_W / 2, VIEW_H / 2);   // lighting mask at half resolution: cheaper to composite
   art.vignette = mk(VIEW_W, VIEW_H);
   {
     const g = art.vignette.getContext("2d");
@@ -642,6 +648,25 @@ function getSprite(kind, id, anim, k, frame, nframes, flash) {
   return c;
 }
 
+/* sprites are drawn lazily the first time; the ones a level will need are prepared a few at a time
+   in the first seconds, so that no frame has to draw dozens of them at once */
+const warmQueue = [];
+function queueWarm(kind, id) {
+  const list = [["idle", 0, 6], ["run", 0, 8], ["jump", 0, 1], ["fall", 0, 1], ["hurt", 0, 1], ["attack", 0, 8], ["attack", 1, 8], ["attack", 2, 8]];
+  if (kind === "p") list.push(["shoot", 0, 1], ["parry", 0, 1], ["tuck", 0, 1], ["lunge", 0, 1], ["climb", 0, 6]);
+  else list.push(["aim", 0, 6], ["cast", 0, 6], ["windup", 0, 4]);
+  list.forEach(([a, k, n]) => {
+    for (let f = 0; f < n; f++) {
+      warmQueue.push([kind, id, a, k, f, n, false]);
+      if (kind === "e") warmQueue.push([kind, id, a, k, f, n, true]);
+    }
+  });
+}
+function warmStep(budgetMs) {
+  const t0 = performance.now();
+  while (warmQueue.length && performance.now() - t0 < budgetMs) getSprite.apply(null, warmQueue.shift());
+}
+
 /* picks the animation of a player or an enemy */
 function playerAnim(p) {
   if (p.climbing) return ["climb", 0, Math.floor(p.animT * 6) % 6, 6];
@@ -980,12 +1005,12 @@ function drawLights() {
   const amb = open ? 0.18 : th.name === "cistern" ? 0.55 : th.name === "keep" ? 0.52 : 0.46;
   const lc = art.light.getContext("2d");
   lc.globalCompositeOperation = "source-over";
-  lc.clearRect(0, 0, VIEW_W, VIEW_H);
+  lc.clearRect(0, 0, VIEW_W / 2, VIEW_H / 2);
   lc.fillStyle = "rgba(4,4,14," + amb + ")";
-  lc.fillRect(0, 0, VIEW_W, VIEW_H);
+  lc.fillRect(0, 0, VIEW_W / 2, VIEW_H / 2);
   lc.globalCompositeOperation = "destination-out";
   const camx = game.cam.x;
-  const holeAt = (x, y, r, a) => { lc.globalAlpha = a; lc.drawImage(art.hole, x - camx - r, y - r, r * 2, r * 2); };
+  const holeAt = (x, y, r, a) => { lc.globalAlpha = a; lc.drawImage(art.hole, (x - camx - r) / 2, (y - r) / 2, r, r); };
   for (const t of game.torches) {
     const fl = 0.85 + 0.15 * Math.sin(game.time * 11 + t.ph) + 0.08 * Math.sin(game.time * 23 + t.ph * 2);
     holeAt(t.x, t.y, 150 * fl, 1);
@@ -995,7 +1020,7 @@ function drawLights() {
   for (const pr of game.projectiles) if (pr.kind === "orb" || pr.fire) holeAt(pr.x, pr.y, 60, 0.8);
   lc.globalAlpha = 1;
   lc.globalCompositeOperation = "source-over";
-  ctx.drawImage(art.light, 0, 0);
+  ctx.drawImage(art.light, 0, 0, VIEW_W, VIEW_H);
   // warm additive glows
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -1033,7 +1058,7 @@ function drawHud() {
     const x = i === 0 ? 14 : VIEW_W - 14 - 190;
     const y = 12;
     ctx.fillStyle = "rgba(8,10,24,0.72)"; ctx.strokeStyle = i === 0 ? "#6fb1ff" : "#ff8a5c"; ctx.lineWidth = 1.5;
-    roundRect(ctx, x, y, 190, 56, 6); ctx.fill(); ctx.stroke();
+    roundRect(ctx, x, y, 190, 60, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#f4ebd9"; ctx.font = "bold 12px sans-serif";
     ctx.fillText("J" + (i + 1) + " : " + p.order.name, x + 8, y + 15);
     // hp bar
@@ -1053,9 +1078,9 @@ function drawHud() {
     ctx.fillStyle = p.dodgeCd <= 0 ? "#9be08a" : "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(x + 128, y + 41, 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = p.parryCd <= 0 ? "#6fb1ff" : "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(x + 142, y + 41, 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "rgba(244,235,217,0.8)"; ctx.font = "10px sans-serif";
-    ctx.fillText("esq", x + 120, y + 53); ctx.fillText("par", x + 135, y + 53);
+    ctx.fillText("esq", x + 120, y + 55); ctx.fillText("par", x + 135, y + 55);
     if (game.mode !== "duel") { ctx.fillStyle = "#9be08a"; ctx.font = "bold 12px sans-serif"; ctx.fillText("✚ " + game.rations, x + 158, y + 45); }
-    if (p.dead) { ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(x, y, 190, 56); ctx.fillStyle = "#ff9a9a"; ctx.font = "bold 12px sans-serif"; ctx.fillText(p.respawnT > 0 ? "Tombé : retour dans " + Math.ceil(p.respawnT) + " s" : "Tombé", x + 10, y + 34); }
+    if (p.dead) { ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(x, y, 190, 60); ctx.fillStyle = "#ff9a9a"; ctx.font = "bold 12px sans-serif"; ctx.fillText(p.respawnT > 0 ? "Tombé : retour dans " + Math.ceil(p.respawnT) + " s" : "Tombé", x + 10, y + 34); }
   });
   // centre: stage, lives, deniers
   ctx.textAlign = "center";
@@ -1112,6 +1137,7 @@ function roundRect(g, x, y, w, h, r) {
 function renderGame() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (!art.sky || !game.level) { ctx.fillStyle = "#070a18"; ctx.fillRect(0, 0, VIEW_W, VIEW_H); return; }
+  warmStep(2.5);
   const camx = Math.round(game.cam.x);
   const sh = game.shake > 0 ? game.shake : 0;
   const sx = sh ? (Math.random() - 0.5) * sh : 0, sy = sh ? (Math.random() - 0.5) * sh : 0;
