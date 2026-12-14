@@ -36,7 +36,9 @@ const res = await page.evaluate(() => {
   return { state: g.state, frames, enemies: g.enemies.length, level: g.level && g.level.name };
 });
 check(res.frames > 0 && res.enemies >= 0, 'étape lancée : ' + JSON.stringify(res));
-await page.waitForTimeout(500);
+// the launch signature plays once and keeps the Pause menu shut: wait for its end
+await page.waitForFunction(() => !window.SalleIntro || !window.SalleIntro.active(), null, { timeout: 12000 });
+await page.waitForTimeout(900);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 const pause = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Reprendre' && b.offsetParent));
