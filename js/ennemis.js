@@ -244,12 +244,19 @@ function walkToward(e, t, dt, mul) {
   }
 }
 
+/* A blow is "high" (the whole body of the enemy: a crouched player ducks under it) or "low" (e.low: the lower half
+   only, a sweep at the legs that a crouched player still takes; it is avoided by jumping, rolling or parrying). */
 function meleeStrike(e, reach, dmg, kb, extra) {
   const ecx = e.x + e.w / 2;
-  const box = { x: e.face > 0 ? ecx : ecx - reach, y: e.y, w: reach, h: e.h };
+  const low = !!e.low;
+  const box = { x: e.face > 0 ? ecx : ecx - reach, y: low ? e.y + e.h * 0.5 : e.y, w: reach, h: low ? e.h * 0.5 : e.h };
   let hit = false;
   for (const p of game.players) {
     if (p.dead || !overlap(box, p)) continue;
+    if (!low && p.crouch) {
+      if (!e.duckShown) { e.duckShown = true; floater(p.x + p.w / 2, p.y - 8, "Esquive", "#bfe3ff"); }
+      continue;
+    }
     const r = tryHitPlayer(p, e, dmg, Object.assign({ kb: kb || 230 }, extra || {}));
     if (r === "parry") { hit = true; }
     else if (r !== "miss") hit = true;
@@ -273,13 +280,16 @@ function aimShot(sx, sy, tx, ty, speed, g) {
 function enemyShoot(e, kind, t, opts) {
   opts = opts || {};
   const ecx = e.x + e.w / 2, ey = e.y + e.h * 0.4;
-  const tx = t.x + t.w / 2 + (opts.spread || 0), ty = t.y + t.h * 0.45;
+  // arrows: aimed at the head of a standing target ("high": a crouched player lets them fly over), at the middle
+  // of a crouched one (a low shot, which a standing player takes in the legs: jump it)
+  const duck = !!t.crouch;
+  const tx = t.x + t.w / 2 + (opts.spread || 0), ty = kind === "arrow" ? t.y + t.h * (duck ? 0.5 : 0.15) : t.y + t.h * 0.45;
   if (kind === "arrow") {
     const v = aimShot(ecx, ey, tx, ty, 520, 520);
-    const err = rr(-0.04, 0.04);
+    const err = rr(-0.02, 0.02);
     const sp = Math.hypot(v.vx, v.vy);
     const ang = Math.atan2(v.vy, v.vx) + err + (opts.ang || 0);
-    game.projectiles.push({ kind: "arrow", owner: "e", x: ecx, y: ey, px: ecx, py: ey, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: 520, dmg: e.dmg, life: 3, ang });
+    game.projectiles.push({ kind: "arrow", owner: "e", x: ecx, y: ey, px: ecx, py: ey, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: 520, dmg: e.dmg, life: 3, ang, high: !duck });
     sound.sfxBow(false, true);
   } else {
     const ang = Math.atan2(ty - ey, tx - ecx) + (opts.ang || 0);
@@ -377,6 +387,9 @@ function aiMelee(e, t, dt) {
       if (d.guard && dist < 260 && dy < 80) e.guarding = true;
       if (dist <= d.reach + 12 && dy < 46 && e.cd <= 0) {
         e.st = "windup"; e.tw = d.windup * e.tele; e.t = e.tw; e.guarding = false;
+        // a low sweep when the knife is a low one, or when the target ducks (it answers the crouch)
+        e.low = !!d.lowBlow || (t.crouch && rnd() < 0.65);
+        e.duckShown = false;
         sound.sfxTelegraph();
       }
       break;
@@ -532,6 +545,9 @@ function aiBoss(e, t, dt) {
       e.tw = BOSS_ATK[name].wind * e.tele;
       e.t = e.tw;
       e.hitDone = false;
+      // the ram and the leap are low; the swing turns low against a crouching target
+      e.low = name === "charge" || name === "leap" || (name === "swing" && t.crouch && rnd() < 0.65);
+      e.duckShown = false;
       sound.sfxTelegraph(true);
     }
     return;

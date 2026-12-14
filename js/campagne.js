@@ -50,16 +50,17 @@ function beginStage() {
   enterPlay(hasBoss && game.step === 8);
 }
 
-function startCampaign(np, resume) {
+/* withMap: the interface shows the map before every stage; the checks call it without and go straight to play */
+function startCampaign(np, resume, withMap) {
   game.numPlayers = np;
   game.mode = "campaign";
   if (!resume || !saveData.run) {
-    saveData.run = { step: 1, routes: {} };
+    saveData.run = { step: 1, routes: {}, players: np };
     persistSave();
   }
   game.step = saveData.run.step;
   game.routes = saveData.run.routes || {};
-  if (needsRoute(game.step)) showRouteChoice(game.step);
+  if (needsRoute(game.step) || withMap) showMap(game.step);
   else beginStage();
 }
 

@@ -12,6 +12,9 @@ const SAVE_KEY = "gladius_arcis_save_v1";
 const GRAVITY = 1800;
 const MAX_FALL = 900;
 const STEP = 1 / 60;
+const PLAYER_H = 44; // standing body height
+const CROUCH_H = 28; // crouched body height (feet stay where they are)
+const CROUCH_SPEED = 0.42; // walking speed factor while crouched
 
 /* ---- The three orders a player can serve in ---- */
 const ORDERS = {
@@ -53,7 +56,7 @@ const ENEMIES = {
     body: "#7a4a2b", armor: "#5a4630", trim: "#b8892f", weapon: "hache"
   },
   furieux: {
-    name: "Furieux", ai: "melee", w: 20, h: 40, hp: 2, speed: 175, dmg: 1, reach: 32,
+    name: "Furieux", ai: "melee", lowBlow: true, w: 20, h: 40, hp: 2, speed: 175, dmg: 1, reach: 32,
     windup: 0.3, active: 0.1, recover: 0.55, coins: [1, 2], drop: 0.1,
     body: "#8a2d2d", armor: "#6b2020", trim: "#d98a5a", weapon: "couteau"
   },

@@ -54,17 +54,29 @@ function guideSteps(screen) {
   if (where === "partie") {
     return [
       { title: "Frapper et parer", text: "C frappe, trois fois de suite pour un enchaînement. Maintenez C puis relâchez : fente qui brise la garde. V lève le bouclier : au dernier instant, la parade repousse l'ennemi et ouvre une riposte critique." },
-      { title: "Viser et tirer", text: "E (ou X à la manette) tire. Haut ou bas règle l'arc de la flèche. Le carquois est limité : ramassez les flèches plantées et celles des vaincus.", at: "#stage" },
-      { title: "Esquiver, guérir", text: "Maj esquive, brièvement invulnérable. X prend une ration de soin. Descendre (S) traverse une plateforme fine ; les ponts de bois cèdent si l'on s'y attarde." },
+      { title: "Viser et tirer", text: "E (ou X à la manette) tire. En l'air, haut ou bas règle l'arc de la flèche ; au sol, maintenir bas vous accroupit et le tir part bas. Le carquois est limité : ramassez les flèches plantées et celles des vaincus.", at: "#stage" },
+      { title: "Esquiver, se baisser, guérir", text: "Maj esquive, brièvement invulnérable. Maintenez bas (S) pour vous baisser : flèches et coups hauts passent au-dessus (« Esquive »), mais les ennemis finissent par viser bas, un balayage rouge qu'on saute ou qu'on roule. Bouclier levé, accroupi, la garde couvre tout le corps. X prend une ration de soin. Bas puis Espace traverse une plateforme fine ; les ponts de bois cèdent si l'on s'y attarde." },
       { title: "Lever la herse", text: "Vainquez toutes les vagues, la herse se lève à l'est. Les coffres livrent des deniers pour l'Armurier de la Guilde." }
     ];
   }
   return [
-    { title: "La Citadelle vous attend", text: "Campagne en huit étapes, seul ou à deux sur le même clavier, avec le choix de la salle aux étapes 3 et 5.", at: "#screen-title .btn-grid" },
+    { title: "La Citadelle vous attend", text: "Campagne en huit étapes, seul ou à deux sur le même clavier, avec le choix de la salle aux étapes 3 et 5. Une carte dessinée montre la route entre les étapes.", at: "#screen-title .btn-grid" },
     { title: "La Lice d'Honneur", text: "Duel à deux ou survie par vagues sans fin, pour le score.", at: '[data-action="duel"]' },
     { title: "L'Armurier", text: "Les deniers gagnés améliorent le glaive, l'arc, la garde, et achètent reliques et bénédictions.", at: '[data-action="shop"]' },
     { title: "Pause et réglages", text: "Échap (ou Start) ouvre le menu : volumes, difficulté à trois niveaux, plein écran, retour à la salle de jeux." }
   ];
+}
+
+/* The intro ends on any pad button, in the same frame where the common Pause menu reads Start: keep the Pause menu shut
+   for a short moment after the intro was last seen, so that the press that skips it does not also open the menu. */
+let introSeenAt = -1e9;
+function watchIntro() {
+  if (window.SalleIntro && window.SalleIntro.active()) introSeenAt = performance.now();
+  requestAnimationFrame(watchIntro);
+}
+watchIntro();
+function introBusy() {
+  return Boolean(window.SalleIntro && window.SalleIntro.active()) || performance.now() - introSeenAt < 600;
 }
 
 window.Salle.init({
@@ -78,13 +90,16 @@ window.Salle.init({
     ["Déplacement", "ZQSD, WASD ou flèches (solo)", "Stick gauche ou croix"],
     ["Saut (double saut : Sagittarius)", "Espace", "A"],
     ["Coup d'arme (maintenir : fente)", "C", "Y"],
-    ["Parade, garde", "V", "Gâchette gauche"],
+    ["Parade, garde (accroupi : garde basse)", "V", "Gâchette gauche"],
     ["Tir à l'arc ou à l'arbalète", "E ou G (haut ou bas règle l'arc)", "X ou gâchette droite"],
     ["Esquive", "Maj gauche ou R", "B ou bumpers"],
+    ["Se baisser (accroupi, au sol)", "S (ou bas)", "Stick bas ou croix bas"],
+    ["Descendre d'une plateforme fine", "S puis Espace", "Stick bas puis A"],
     ["Ration de soin", "X", "Back"],
-    ["Joueur 2", "Flèches, Entrée ou M, J, I, K, L, U", "Seconde manette"],
+    ["Joueur 2", "Flèches, Entrée ou M, J, I, K, L, U", "Seconde manette (la première est le joueur 1)"],
     ["Plein écran", "F", ""],
-    ["Sur téléphone ou tablette", "Croix glissante à gauche, boutons SAUT, COUP, PAR., TIR, ESQ. à droite", ""],
+    ["Carte de la campagne", "Haut ou bas puis Entrée, ou clic sur la salle", "Haut ou bas puis A"],
+    ["Sur téléphone ou tablette", "Croix glissante à gauche (bas = se baisser), boutons BAS, SAUT, COUP, PAR., TIR, ESQ. à droite", ""],
     ["Pause", "Échap", "Start"]
   ],
   onPause: () => {
@@ -115,7 +130,8 @@ window.Salle.init({
     ["Bourse", saveData.deniers + " deniers"]
   ],
   guide: () => guideSteps(),
-  canOpenByKey: () => game.state === "playing" || game.state === "paused" || game.state === "title" || game.state === "between" || game.state === "over",
+  canOpenByKey: () => !introBusy() && (game.state === "playing" || game.state === "paused" || game.state === "title" || game.state === "between" || game.state === "over"),
+  canOpenByPad: () => !introBusy(),
   button: { top: "6px", left: "6px" }
 });
 
@@ -127,6 +143,7 @@ if (window.Tactile) {
     keys: { l: "KeyA", r: "KeyD", u: "KeyW", d: "KeyS" },
     cols: 3,
     buttons: [
+      { id: "f", label: "BAS", code: "KeyS", at: "1/1" },
       { id: "a", label: "SAUT", code: "Space", at: "2/3" },
       { id: "b", label: "COUP", code: "KeyC", at: "2/2" },
       { id: "c", label: "TIR", code: "KeyE", at: "1/2" },
@@ -163,5 +180,6 @@ requestAnimationFrame(mainLoop);
 window.__gladius = {
   game, saveData: () => saveData, LEVELS, ENEMIES, ORDERS, CAMPAIGN, fps,
   loadLevel, probeFlight, tileAt, moveBody, makePlayer, spawnEnemy, startCampaign, startSurvival, startDuel, beginStage,
-  updateGame, resetPlayers, hurtEnemy, tryHitPlayer, queueWave, NO_INPUT, endStage, levelForStep, showOverlay, openShop, chooseRoute, needsRoute, liveEnemyCount
+  updateGame, resetPlayers, hurtEnemy, tryHitPlayer, queueWave, NO_INPUT, endStage, levelForStep, showOverlay, openShop, chooseRoute, needsRoute, liveEnemyCount,
+  showMap, mapState, mapLayout, nodeState, setCrouch, headroom, passesOver, enemyShoot, meleeStrike, getConnectedGamepads
 };

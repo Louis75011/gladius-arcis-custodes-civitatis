@@ -283,7 +283,7 @@ function makePlayer(idx, orderId, x, y) {
   const gl = upgradeLevel("guard");
   const bl = upgradeLevel("bow");
   const p = {
-    idx, orderId, order: o, x, y, w: 20, h: 44, vx: 0, vy: 0, face: 1, onGround: false,
+    idx, orderId, order: o, x, y, w: 20, h: PLAYER_H, crouch: false, vx: 0, vy: 0, face: 1, onGround: false,
     maxHp: o.hp + 2 * gl, hp: o.hp + 2 * gl,
     state: "free", stateT: 0, swing: null, comboQ: false, comboT: 0, comboK: 0,
     charge: 0, shootT: 0, parryT: 99, parryCd: 0, dodgeCd: 0, dodgeT: 0, invuln: 0, hurtT: 0,
@@ -296,6 +296,34 @@ function makePlayer(idx, orderId, x, y) {
   p.quiver = p.quiverMax;
   return p;
 }
+
+/* ---- crouching: a shorter body, feet fixed. High blows and high shots pass over it. ---- */
+// true when the body can be `nh` tall (feet fixed) without its head entering stone
+function headroom(p, nh) {
+  const top = p.y + p.h - nh;
+  const c0 = Math.floor((p.x + 1) / TILE), c1 = Math.floor((p.x + p.w - 1) / TILE);
+  const r0 = Math.floor((top + 1) / TILE), r1 = Math.floor((p.y - 1) / TILE);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (isSolid(tileAt(c, r))) return false;
+  return true;
+}
+
+function setCrouch(p, on) {
+  if (p.crouch === on) return;
+  if (on) { p.y += p.h - CROUCH_H; p.h = CROUCH_H; p.crouch = true; }
+  else if (headroom(p, PLAYER_H)) { p.y -= PLAYER_H - p.h; p.h = PLAYER_H; p.crouch = false; }
+}
+
+// down on the ground ducks, except on top of a ladder (down climbs there) and in the middle of a roll or a hit
+function wantsCrouch(p, inp) {
+  if (!(inp.my > 0) || p.climbing || !p.onGround || p.dead) return false;
+  if (p.state !== "free" && p.state !== "parry" && p.state !== "attack" && p.state !== "lunge") return false;
+  if (inp.jumpP && standingOneWay(p)) return false; // down + jump on a thin platform: the drop, not a crouch
+  const lcol = Math.floor((p.x + p.w / 2) / TILE);
+  return tileAt(lcol, Math.floor((p.y + p.h + 2) / TILE)) !== "L";
+}
+
+/* a projectile fired standing ("high") flies over a crouched body when its centre is above the top of it */
+function passesOver(pr, p) { return !!(pr.high && p.crouch && pr.y < p.y + 9); }
 
 function parryWindow(p) { return p.order.parryWin + 0.02 * upgradeLevel("guard"); }
 function swordMult() { return (1 + 0.2 * upgradeLevel("blade")) * (hasBlessing("georges") ? 1.25 : 1); }
@@ -356,6 +384,7 @@ function processSwing(p, dt) {
     if (game.pvp) {
       for (const q of game.players) {
         if (q === p || q.dead || s.hit.has("p" + q.idx) || !overlap(box, q)) continue;
+        if (q.crouch && !p.crouch) { s.hit.add("p" + q.idx); floater(q.x + q.w / 2, q.y - 8, "Esquive", "#bfe3ff"); continue; }
         s.hit.add("p" + q.idx);
         tryHitPlayer(q, { x: p.x, w: p.w, y: p.y, h: p.h, owner: p }, base * 1.2, { pvp: true, kb: 240, pierce: s.lunge });
       }
@@ -400,6 +429,7 @@ function updatePlayer(p, inp, dt) {
   p.comboT = Math.max(0, p.comboT - dt);
   p.parryT += dt;
   p.dropT = Math.max(0, p.dropT - dt);
+  setCrouch(p, wantsCrouch(p, inp));
 
   const speed = o.speed * (hasBlessing("cecile") ? 1.1 : 1);
   const canAct = p.state === "free" || p.state === "parry";
@@ -531,7 +561,7 @@ function updatePlayer(p, inp, dt) {
 
   // walk and jump
   const guarding = p.state === "parry";
-  const target = inp.mx * speed * (guarding ? 0.5 : 1) * (p.shootT > 0 ? 0.6 : 1);
+  const target = inp.mx * speed * (guarding ? 0.5 : 1) * (p.shootT > 0 ? 0.6 : 1) * (p.crouch ? CROUCH_SPEED : 1);
   const acc = p.onGround ? 2600 : 1500;
   if (p.vx < target) p.vx = Math.min(target, p.vx + acc * dt);
   else if (p.vx > target) p.vx = Math.max(target, p.vx - acc * dt);
@@ -564,7 +594,7 @@ function afterMove(p, dt) {
   if (p.onGround) {
     if (p.airT > 0.3) { dust(p.x + p.w / 2, p.y + p.h, 5); sound.sfxLand(); }
     p.airT = 0;
-    if (p.landTile === "#") { p.lastSafe = { x: p.x, y: p.y }; }
+    if (p.landTile === "#") { p.lastSafe = { x: p.x, y: p.y + p.h - PLAYER_H }; } // as if standing
     p.stepT -= dt * Math.abs(p.vx) / 90;
     if (p.stepT <= 0 && Math.abs(p.vx) > 40 && p.state === "free") { p.stepT = 1; sound.sfxStep(); }
     // wooden bridge cracks when stood on too long
@@ -585,6 +615,7 @@ function afterMove(p, dt) {
     p.hp -= 2;
     sound.sfxHurt();
     floater(p.lastSafe.x + 10, p.lastSafe.y - 10, "-2", "#ff6b6b");
+    p.crouch = false; p.h = PLAYER_H;
     p.x = p.lastSafe.x; p.y = p.lastSafe.y - 4; p.vx = 0; p.vy = 0; p.invuln = 1.2;
     if (p.hp <= 0) killPlayer(p);
   }
@@ -593,15 +624,16 @@ function afterMove(p, dt) {
 function fireShot(p, inp) {
   const o = p.order;
   const up = inp.my < 0, down = inp.my > 0;
-  const deg = o.id === "miles" ? (up ? 14 : down ? -6 : 2) : (up ? 42 : down ? -10 : 14);
+  // crouched: a flat, low shot from the hip (down only aims the bow in the air)
+  const deg = p.crouch ? (o.id === "miles" ? 0 : 5) : o.id === "miles" ? (up ? 14 : down ? -6 : 2) : (up ? 42 : down ? -10 : 14);
   const a = deg * Math.PI / 180;
   const sp = o.shotSpeed * (1 + 0.08 * upgradeLevel("bow"));
   const x = p.x + p.w / 2 + p.face * 14;
-  const y = p.y + 18;
+  const y = p.y + (p.crouch ? 9 : 18);
   game.projectiles.push({
     kind: o.id === "miles" ? "bolt" : "arrow", owner: "p", pi: p.idx, x, y, px: x, py: y,
     vx: Math.cos(a) * sp * p.face, vy: -Math.sin(a) * sp, g: o.shotGrav,
-    dmg: o.shotDmg * bowMult(), pierce: o.id === "miles", fire: hasRelic("fire") && game.mode !== "duel", life: 3, face: p.face
+    dmg: o.shotDmg * bowMult(), pierce: o.id === "miles", fire: hasRelic("fire") && game.mode !== "duel", life: 3, face: p.face, high: !p.crouch
   });
   p.quiver--;
   p.shotCd = o.shotCd * (hasBlessing("cecile") ? 0.9 : 1);
@@ -613,6 +645,7 @@ function fireShot(p, inp) {
 
 function respawnPlayer(p) {
   p.dead = false;
+  p.crouch = false; p.h = PLAYER_H;
   p.hp = Math.ceil(p.maxHp * 0.6);
   p.invuln = 2.2;
   p.state = "free";
@@ -620,7 +653,7 @@ function respawnPlayer(p) {
   p.vx = 0; p.vy = 0;
   const ally = alivePlayers().find((q) => q !== p);
   p.x = ally ? ally.x : clamp(game.cam.x + 120, TILE + 4, game.wpx - 6 * TILE);
-  p.y = ally ? ally.y : (FLOOR_ROW * TILE - p.h - 2);
+  p.y = ally ? ally.y + ally.h - p.h : (FLOOR_ROW * TILE - p.h - 2);
   p.quiver = Math.max(p.quiver, Math.ceil(p.quiverMax / 2));
   spark(p.x + 10, p.y + 20, 16, "#ffe9a0");
   sound.sfxRespawn();
@@ -672,7 +705,7 @@ function tryHitPlayer(p, src, dmg, opts) {
       return "parry";
     }
     if (p.order.shield) {
-      dmg *= p.order.guardFrac;
+      dmg *= p.order.guardFrac * (p.crouch ? 0.5 : 1); // shield held low covers the whole body
       spark(p.x + p.w / 2 + from * 16, p.y + 20, 8, "#cfd8e8");
       sound.sfxBlock();
       p.vx = -from * 120;
@@ -820,14 +853,14 @@ function updateProjectiles(dt) {
       }
       if (!pr.dead && game.pvp) {
         for (const q of game.players) {
-          if (q.idx === pr.pi || q.dead || !overlap(box, q)) continue;
+          if (q.idx === pr.pi || q.dead || !overlap(box, q) || passesOver(pr, q)) continue;
           const r = tryHitPlayer(q, { x: pr.x - sign(pr.vx) * 20, w: 0, y: pr.y, h: 0 }, pr.dmg, { pvp: true, kb: 200 });
           if (r !== "miss") { pr.dead = true; break; }
         }
       }
     } else {
       for (const p of game.players) {
-        if (p.dead || !overlap(box, p)) continue;
+        if (p.dead || !overlap(box, p) || passesOver(pr, p)) continue;
         const res = tryHitPlayer(p, { x: pr.x - sign(pr.vx) * 20, w: 0, y: pr.y, h: 0 }, pr.dmg * (pr.dmgMul || 1), {
           kb: 160, proj: true,
           parried: () => { pr.owner = "p"; pr.pi = p.idx; pr.vx = -pr.vx * 1.4; pr.vy = -Math.abs(pr.vy) * 0.2; pr.dmg += 1.5; pr.dead = false; pr.reflected = true; }

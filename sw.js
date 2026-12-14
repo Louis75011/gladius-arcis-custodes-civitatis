@@ -3,12 +3,13 @@
  * Coquille locale mise en cache à l'installation, la page demandée au réseau d'abord (nouvelle version dès
  * qu'elle existe), le reste servi depuis le cache. Pour forcer une mise à jour, changer VERSION.
  */
-const VERSION = 'v1.0';
+const VERSION = 'v1.1';
 const CACHE = `gladius-arcis-${VERSION}`;
 const SHELL = [
   './',
   'index.html',
   'css/style.css',
+  'js/intro.js',
   'js/socle.js',
   'js/tactile.js',
   'js/donnees.js',
@@ -20,6 +21,7 @@ const SHELL = [
   'js/rendu.js',
   'js/campagne.js',
   'js/interface.js',
+  'js/carte.js',
   'js/jeu.js',
   'js/extras.js',
   'manifest.webmanifest',

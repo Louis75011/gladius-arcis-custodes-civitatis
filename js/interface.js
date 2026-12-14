@@ -9,14 +9,18 @@ function hideAllOverlays() {
   document.querySelectorAll(".overlay").forEach((el) => el.classList.add("hidden"));
 }
 
+let menuLockUntil = 0; // a press that was meant for the game must not validate the screen that just opened
+
 function showOverlay(id) {
   hideAllOverlays();
   const el = $(id);
   if (el) {
     el.classList.remove("hidden");
-    const first = el.querySelector("button:not(:disabled)");
+    menuLockUntil = performance.now() + 300;
+    // the first button that can be seen: some screens hold hidden ones (the survival choice of the setup screen)
+    const first = Array.from(el.querySelectorAll("button:not(:disabled)")).find((b) => b.offsetParent !== null);
     el.querySelectorAll("button").forEach((b) => b.classList.remove("focused"));
-    if (first) first.classList.add("focused");
+    if (first) { first.classList.add("focused"); first.focus({ preventScroll: true }); }
     const panel = el.querySelector(".panel");
     if (panel) panel.scrollTop = 0;
   }
@@ -56,6 +60,8 @@ function updateHud() {
   set("menu-progress", saveData.run ? "Étape " + step + " sur 8" : saveData.completed ? "Campagne achevée" : "Nouvelle campagne");
   const resume = $("btn-resume");
   if (resume) resume.disabled = !saveData.run;
+  const mapBtn = $("btn-map");
+  if (mapBtn) mapBtn.disabled = !saveData.run;
   const snd = $("btn-bar-sound");
   if (snd) snd.textContent = volume.muted ? "Son : OFF" : "Son : ON";
 }
@@ -121,29 +127,14 @@ function bindSetup() {
         const ok = await window.Salle.confirm("Une campagne est en cours. En commencer une nouvelle effacera sa progression (vos deniers et votre équipement restent).", { ok: "Nouvelle campagne", cancel: "Garder l'ancienne" });
         if (!ok) return;
       }
-      startCampaign(setupMode === "camp2" ? 2 : 1, false);
+      startCampaign(setupMode === "camp2" ? 2 : 1, false, true);
     } else if (setupMode === "duel") startDuel();
     else startSurvival(game.survivalPlayers || 1);
   });
 }
 
-/* ---------------------------------------------------------------- route choice */
-function showRouteChoice(step) {
-  const ch = CAMPAIGN[step - 1].choices;
-  const box = $("route-buttons");
-  box.innerHTML = "";
-  ch.forEach((id, i) => {
-    const l = LEVELS[id];
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "route-btn";
-    b.innerHTML = "<strong>" + l.name + "</strong><span class='latin'>" + l.latin + "</span><span class='lore'>" + l.lore + "</span>";
-    b.addEventListener("click", () => chooseRoute(step, i === 0 ? "A" : "B"));
-    box.appendChild(b);
-  });
-  $("route-heading").textContent = "Étape " + step + " : quelle salle traverser ?";
-  showOverlay("screen-route");
-}
+/* ---------------------------------------------------------------- route choice: the map (carte.js) */
+function showRouteChoice(step) { showMap(step); }
 
 /* ---------------------------------------------------------------- armourer */
 let shopTab = "arms";
@@ -291,7 +282,8 @@ function bindMenus() {
     el.addEventListener("click", () => {
       const a = el.dataset.action;
       if (a === "camp1" || a === "camp2" || a === "duel" || a === "survival") { if (a === "survival" && !game.survivalPlayers) game.survivalPlayers = 1; openSetup(a); }
-      else if (a === "resume") { game.numPlayers = saveData.run && saveData.runPlayers === 2 ? 2 : (game.numPlayers || 1); openResumeChoice(); }
+      else if (a === "resume") { openResumeChoice(); }
+      else if (a === "map") { if (saveData.run) showMap(saveData.run.step, "view"); }
       else if (a === "shop") openShop(false);
       else if (a === "rules") showOverlay("screen-rules");
       else if (a === "guide") window.Salle.guide(guideSteps("titre"));
@@ -301,7 +293,7 @@ function bindMenus() {
   $("btn-rules-back").addEventListener("click", () => showOverlay("screen-title"));
   $("btn-shop-back").addEventListener("click", () => { showOverlay("screen-title"); updateHud(); });
   $("btn-shop-next").addEventListener("click", () => {
-    if (game.mode === "campaign" && needsRoute(game.step)) showRouteChoice(game.step);
+    if (game.mode === "campaign") showMap(game.step);
     else beginStage();
   });
   $("btn-end-shop").addEventListener("click", () => openShop(false));
@@ -315,6 +307,7 @@ function bindMenus() {
   });
   document.querySelectorAll(".shop-tab").forEach((b) => b.addEventListener("click", () => { shopTab = b.dataset.tab; renderShop(); }));
   bindSetup();
+  bindMap();
   // top bar
   $("btn-bar-pause").addEventListener("click", () => { if (game.state === "playing") window.Salle.open(); });
   $("btn-bar-rules").addEventListener("click", () => {
@@ -334,6 +327,6 @@ function bindMenus() {
 
 function openResumeChoice() {
   // resume on one or two players: ask through the setup of the matching mode
-  const np = game.numPlayers === 2 ? 2 : 1;
-  startCampaign(np, true);
+  const np = saveData.run && saveData.run.players === 2 ? 2 : saveData.run && saveData.run.players === 1 ? 1 : (game.numPlayers === 2 ? 2 : 1);
+  startCampaign(np, true, true);
 }

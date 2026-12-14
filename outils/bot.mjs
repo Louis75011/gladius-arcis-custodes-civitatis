@@ -3,7 +3,8 @@
  * Test bot: plays the whole campaign (8 stages, both itineraries) with a simple scripted fighter and
  * the game's own simulation (updateGame, no rendering). A bot that can finish proves that every stage
  * can be finished; the numbers of deaths and the stage times show where the balance is off.
- * Usage: node outils/bot.mjs [ordre=custos|sagittarius|miles] [difficulte=normal] [route=AB]
+ * Usage: node outils/bot.mjs [ordre=custos|sagittarius|miles] [difficulte=normal] [route=AB] [accroupi]
+ * With "accroupi" the bot also crouches under every high arrow that comes its way: the stages must stay finishable that way too.
  */
 import { createRequire } from 'module';
 import http from 'http';
@@ -17,6 +18,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const order = process.argv[2] || 'custos';
 const difficulty = process.argv[3] || 'normal';
 const route = process.argv[4] || 'AB';
+const duckMode = process.argv[5] === 'accroupi';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -37,7 +39,7 @@ await page.addInitScript((d) => {
 await page.goto('http://localhost:' + server.address().port + '/');
 await page.waitForFunction(() => window.__gladius);
 
-const result = await page.evaluate(({ order, route, diff }) => {
+const result = await page.evaluate(({ order, route, diff, duck }) => {
   const G = window.__gladius, game = G.game;
   const sd = G.saveData();
   sd.p1Order = order;
@@ -49,6 +51,11 @@ const result = await page.evaluate(({ order, route, diff }) => {
 
   function botInput(p, memo) {
     const r = botDecide(p, memo);
+    if (duck && p.onGround && !r.jump) {
+      const cx = p.x + p.w / 2;
+      const high = game.projectiles.some((pr) => pr.owner === 'e' && pr.kind === 'arrow' && pr.high && Math.abs(pr.x - cx) < 210 && (pr.vx > 0) === (pr.x < cx));
+      if (high) { r.my = 1; r.mx = r.mx * 0.5; memo.ducks = (memo.ducks || 0) + 1; }
+    }
     if (r.jump && !(memo.hold > 0)) { memo.hold = 0.34; r.jumpP = true; }
     else if (memo.hold > 0) { r.jump = true; r.jumpP = false; memo.hold -= 1 / 60; if (p.onGround && memo.hold < 0.3) memo.hold = 0; }
     return r;
@@ -89,7 +96,8 @@ const result = await page.evaluate(({ order, route, diff }) => {
     if (dy < -50 && Math.abs(dx) < 140 && p.onGround) { inp.jump = true; inp.jumpP = memo.jumpHeld === false; }
     if (p.hitWall && p.onGround) { inp.jump = true; inp.jumpP = memo.jumpHeld === false; }
     memo.jumpHeld = inp.jump;
-    if (dy > 60 && Math.abs(dx) < 30) inp.my = 1;
+    // the target is right below: down + jump drops through a thin platform (down alone only crouches now)
+    if (dy > 60 && Math.abs(dx) < 30) { inp.my = 1; inp.jump = true; inp.jumpP = memo.jumpHeld === false; memo.jumpHeld = true; }
     // melee
     if (Math.abs(dx) <= reach + 6 && Math.abs(dy) < 60) { memo.atkT -= 1 / 60; if (memo.atkT <= 0) { inp.atkP = true; inp.atk = true; memo.atkT = 0.32; } else inp.atk = false; }
     // shoot from afar
@@ -146,10 +154,10 @@ const result = await page.evaluate(({ order, route, diff }) => {
       G.beginStage();
     } else break;
   }
-  return { attempts, stageLog, deaths, completed: sd.completed, finalState: game.state, steps, upgrades: sd.upgrades };
-}, { order, route, diff: difficulty });
+  return { attempts, stageLog, deaths, completed: sd.completed, finalState: game.state, steps, upgrades: sd.upgrades, ducks: memo.ducks || 0 };
+}, { order, route, diff: difficulty, duck: duckMode });
 
-console.log('ordre', order, 'difficulté', difficulty, 'itinéraire', route);
+console.log('ordre', order, 'difficulté', difficulty, 'itinéraire', route + (duckMode ? ', accroupi (' + result.ducks + ' images accroupies)' : ''));
 result.stageLog.forEach((s) => console.log(s.failed ? '  ECHEC étape ' + s.step + ' ' + s.level : '  étape ' + s.step + ' ' + s.level.padEnd(14) + ' ' + s.time + ' s, ' + s.kills + ' vaincus, ' + s.hp + ' PV, ' + s.fails + ' échec(s), bourse ' + s.deniers));
 result.attempts.forEach((a) => console.log('  échec : ' + JSON.stringify(a)));
 console.log('morts : ' + result.deaths + ', campagne achevée : ' + (result.completed > 0 ? 'OUI' : 'NON') + ', état ' + result.finalState);

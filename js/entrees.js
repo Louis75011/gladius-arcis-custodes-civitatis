@@ -29,6 +29,7 @@ window.addEventListener("keyup", (e) => {
 
 window.addEventListener("blur", () => { keysDown.clear(); });
 
+/* Connected pads in index order. The first one plays player 1, the second one player 2; any of them drives the menus. */
 function getConnectedGamepads() {
   if (!navigator.getGamepads) return [];
   const raw = Array.from(navigator.getGamepads());
@@ -42,7 +43,9 @@ function pollInputs() {
   const pads = getConnectedGamepads();
   const padsEl = document.getElementById("hud-pads");
   if (padsEl) padsEl.textContent = String(pads.length);
-  if (window.Salle && window.Salle.isOpen()) {
+  if ((window.SalleIntro && window.SalleIntro.active()) || (window.Salle && window.Salle.isOpen())) {
+    // the intro or the pause menu owns the pads: only keep the button memory current, so that a press that closed
+    // them is not replayed in the game or in a menu
     // keep the button memory current so a press that closed the menu is not replayed
     pads.forEach((pad, idx) => { prevPadButtons[idx] = pad.buttons.map((b) => b.pressed); });
     keysJustPressed.clear();
@@ -52,8 +55,8 @@ function pollInputs() {
   const solo = game.numPlayers === 1;
   const p1 = buildPlayerInput(1, solo, pads[0] || null, 0);
   const p2 = buildPlayerInput(2, false, pads[1] || null, 1);
-  if (game.state !== "playing" && game.state !== "paused" && pads[0] && !(window.Salle && window.Salle.isOpen())) {
-    handleMenuGamepadNav(pads[0]);
+  if (game.state !== "playing" && game.state !== "paused" && pads.length) {
+    handleMenuGamepadNav(pads); // every connected pad can drive the menus
   }
   pads.forEach((pad, idx) => { prevPadButtons[idx] = pad.buttons.map((b) => b.pressed); });
   keysJustPressed.clear();
@@ -124,35 +127,46 @@ function buildPlayerInput(num, allowArrowsForP1, pad, padIdx) {
 }
 
 let lastMenuNavTime = 0;
-function handleMenuGamepadNav(pad) {
+/* Menus, setup, map, armourer, settings: any pad moves the focus (cross or left stick) and validates (A).
+   B presses the "back" button of the screen when it has one. Presses are read per pad, so two pads never hide each other. */
+function handleMenuGamepadNav(pads) {
   const now = performance.now();
-  if (now - lastMenuNavTime < 180) return;
   const visibleOverlay = document.querySelector(".overlay:not(.hidden)");
   if (!visibleOverlay) return;
-  const focusables = Array.from(visibleOverlay.querySelectorAll("button:not(:disabled)"));
+  let up = false, down = false, left = false, right = false, confirm = false, back = false;
+  pads.forEach((pad, idx) => {
+    const bt = (n) => !!(pad.buttons[n] && pad.buttons[n].pressed);
+    const prev = prevPadButtons[idx] || [];
+    up = up || bt(12) || (pad.axes[1] || 0) < -0.5;
+    down = down || bt(13) || (pad.axes[1] || 0) > 0.5;
+    left = left || bt(14) || (pad.axes[0] || 0) < -0.5;
+    right = right || bt(15) || (pad.axes[0] || 0) > 0.5;
+    confirm = confirm || (bt(0) && !prev[0]);
+    back = back || (bt(1) && !prev[1]);
+  });
+  if (now < menuLockUntil) return; // the screen has just opened
+  const focusables = Array.from(visibleOverlay.querySelectorAll("button:not(:disabled)")).filter((el) => el.offsetParent !== null);
   if (!focusables.length) return;
   let idx = focusables.findIndex((el) => el.classList.contains("focused"));
   if (idx === -1) idx = 0;
-  const bt = (n) => pad.buttons[n] && pad.buttons[n].pressed;
-  const up = bt(12) || (pad.axes[1] || 0) < -0.5;
-  const down = bt(13) || (pad.axes[1] || 0) > 0.5;
-  const left = bt(14) || (pad.axes[0] || 0) < -0.5;
-  const right = bt(15) || (pad.axes[0] || 0) > 0.5;
-  const confirm = bt(0) && !(prevPadButtons[0] && prevPadButtons[0][0]);
-  if (up || left) {
-    focusables[idx].classList.remove("focused");
-    idx = (idx - 1 + focusables.length) % focusables.length;
-    focusables[idx].classList.add("focused");
-    focusables[idx].scrollIntoView({ block: "nearest" });
-    lastMenuNavTime = now;
-  } else if (down || right) {
-    focusables[idx].classList.remove("focused");
-    idx = (idx + 1) % focusables.length;
-    focusables[idx].classList.add("focused");
-    focusables[idx].scrollIntoView({ block: "nearest" });
-    lastMenuNavTime = now;
-  } else if (confirm) {
+  if (confirm) {
     focusables[idx].click();
     lastMenuNavTime = now;
+    return;
   }
+  if (back) {
+    const b = visibleOverlay.querySelector("[data-back]:not(.hidden):not(:disabled)");
+    if (b) { b.click(); lastMenuNavTime = now; return; }
+  }
+  if (now - lastMenuNavTime < 180) return;
+  const step = (dir) => {
+    focusables[idx].classList.remove("focused");
+    idx = (idx + dir + focusables.length) % focusables.length;
+    focusables[idx].classList.add("focused");
+    focusables[idx].focus({ preventScroll: true });
+    focusables[idx].scrollIntoView({ block: "nearest" });
+    lastMenuNavTime = now;
+  };
+  if (up || left) step(-1);
+  else if (down || right) step(1);
 }

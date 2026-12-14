@@ -39,7 +39,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px 6px 64px; /* room for the common pause button at the top left */
+  padding: 6px 10px 6px 92px; /* room for the common pause button at the top left (wider with "Start" when a pad is plugged) */
   background: linear-gradient(180deg, #0c1330 0%, #080d20 100%);
   border-bottom: 1px solid var(--gold-dim);
   min-height: 46px;
@@ -133,6 +133,14 @@ h2 { font-family: Georgia, serif; color: var(--gold-bright); letter-spacing: 0.0
 .row-end { display: flex; justify-content: flex-end; margin-top: 14px; }
 .row-center { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
+.map-panel { width: min(100%, 940px); }
+.map-sub { font-size: 13px; color: #dfe3f2; margin: 0 0 8px; line-height: 1.4; }
+#map-canvas { display: block; width: 100%; height: auto; border: 2px solid var(--gold-dim); border-radius: 6px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); touch-action: manipulation; }
+.map-legend { font-size: 11.5px; color: var(--stone); }
+.route-btn.primary { text-align: center; align-items: center; }
+#map-buttons .route-btn { padding: 10px 14px; gap: 3px; }
+#map-buttons .route-btn .lore { font-size: 12px; }
+.route-btn:focus-visible, .route-btn.focused { box-shadow: 0 0 0 3px rgba(255, 224, 138, 0.7); }
 .route-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
 .route-btn { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px; }
 .route-btn strong { font-family: Georgia, serif; font-size: 18px; color: var(--gold-bright); }
@@ -159,7 +167,7 @@ h2 { font-family: Georgia, serif; color: var(--gold-bright); letter-spacing: 0.0
 
 /* narrow screens: the bar shrinks and the overlays use the whole width */
 @media (max-width: 760px) {
-  #top-bar { padding-left: 54px; }
+  #top-bar { padding-left: 92px; }
   .bar-title { display: none; }
   .bar-actions { width: 100%; }
   .mini-btn { font-size: 11px; padding: 4px 7px; }
@@ -168,6 +176,32 @@ h2 { font-family: Georgia, serif; color: var(--gold-bright); letter-spacing: 0.0
 }
 @media (pointer: coarse) {
   #btn-bar-fs { display: none; }
+}
+/* phones in portrait: one single row of small buttons, so the bar never spills over the screen below it */
+@media (max-width: 560px) {
+  #top-bar { padding-left: 84px; padding-right: 6px; }
+  .bar-actions { flex-wrap: nowrap; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+  .bar-actions .mini-btn { white-space: nowrap; font-size: 10px; padding: 4px 6px; flex: none; }
+  #btn-bar-fs { display: none; }
+}
+/* the map keeps a legible size on a narrow screen: the picture scrolls sideways, the choice buttons stay below it */
+.map-scroll { overflow-x: auto; border-radius: 6px; }
+/* a phone held sideways: everything of the map screen in one view, the picture a little smaller */
+@media (max-height: 480px) {
+  #screen-map .panel { padding: 8px 12px; }
+  #screen-map h2 { font-size: 18px; margin: 0 0 4px; }
+  #screen-map .map-sub, #screen-map .map-legend { display: none; }
+  #screen-map #map-canvas { width: min(100%, 470px); max-width: 100%; margin: 0 auto; }
+  #map-buttons .route-btn { padding: 6px 10px; }
+  #map-buttons .route-btn .lore { display: none; }
+}
+@media (max-height: 400px) {
+  #screen-map #map-canvas { width: min(100%, 390px); }
+  #screen-map h2 { display: none; }
+  #screen-map .panel { padding: 6px 10px; }
+}
+@media (max-width: 760px) {
+  #map-canvas { width: 720px; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }

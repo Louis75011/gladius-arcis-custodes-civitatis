@@ -59,6 +59,7 @@
         <button class="primary" data-action="camp1" type="button">Campagne : un gardien</button>
         <button class="primary" data-action="camp2" type="button">Campagne : deux gardiens</button>
         <button id="btn-resume" data-action="resume" type="button">Reprendre la campagne</button>
+        <button id="btn-map" data-action="map" type="button">Carte de la campagne</button>
         <button data-action="duel" type="button">Lice d'Honneur : duel à deux</button>
         <button data-action="survival" type="button">Lice d'Honneur : survie</button>
         <button data-action="shop" type="button">Armurier de la Guilde</button>
@@ -105,17 +106,23 @@
       </div>
       <p class="note" id="setup-resume-note"></p>
       <div class="row-between">
-        <button type="button" id="btn-setup-back">Retour au menu</button>
+        <button type="button" id="btn-setup-back" data-back>Retour au menu</button>
         <button type="button" class="primary" id="btn-setup-start">Partir</button>
       </div>
     </div>
   </section>
 
-  <!-- CHOIX DE SALLE -->
-  <section class="overlay hidden" id="screen-route">
-    <div class="panel">
-      <h2 id="route-heading">Quelle salle traverser ?</h2>
-      <div id="route-buttons" class="route-buttons"></div>
+  <!-- CARTE DE LA CAMPAGNE (entre les étapes, choix de la salle aux étapes 3 et 5) -->
+  <section class="overlay hidden" id="screen-map">
+    <div class="panel map-panel">
+      <h2 id="map-heading">La route de la Citadelle</h2>
+      <p id="map-sub" class="map-sub"></p>
+      <div class="map-scroll" id="map-scroll"><canvas id="map-canvas" width="880" height="310" aria-label="Carte de la campagne : huit étapes, deux salles au choix aux étapes 3 et 5"></canvas></div>
+      <div id="map-buttons" class="route-buttons"></div>
+      <div class="row-between">
+        <button type="button" id="btn-map-back" data-back>Menu principal</button>
+        <span class="map-legend">Médaillon doré : étape franchie. Halo : où vous en êtes.</span>
+      </div>
     </div>
   </section>
 
@@ -133,7 +140,7 @@
       </div>
       <div class="shop-grid" id="shop-items"></div>
       <div class="row-between">
-        <button type="button" id="btn-shop-back">Retour au menu</button>
+        <button type="button" id="btn-shop-back" data-back>Retour au menu</button>
         <button type="button" class="primary hidden" id="btn-shop-next">Étape suivante</button>
         <button type="button" class="danger mini-btn" id="btn-reset-save">Effacer la sauvegarde</button>
       </div>
@@ -155,7 +162,8 @@
           <tr><td>Tir à l'arc ou à l'arbalète</td><td>E ou G</td><td>K ou Ctrl droit</td><td>X ou gâchette droite</td></tr>
           <tr><td>Esquive</td><td>Maj gauche ou R</td><td>L ou pavé 0</td><td>B ou bumpers</td></tr>
           <tr><td>Ration de soin</td><td>X</td><td>U ou pavé 3</td><td>Back</td></tr>
-          <tr><td>Descendre d'une plateforme fine, échelle</td><td>S</td><td>Flèche bas</td><td>Stick bas</td></tr>
+          <tr><td>Se baisser (accroupi, au sol)</td><td>S</td><td>Flèche bas</td><td>Stick bas ou croix bas</td></tr>
+          <tr><td>Descendre d'une plateforme fine (bas + saut), échelle</td><td>S, puis Espace</td><td>Flèche bas, puis Entrée ou M</td><td>Stick bas, puis A</td></tr>
           <tr><td>Pause</td><td>Échap</td><td>Échap</td><td>Start</td></tr>
         </tbody>
       </table>
@@ -164,9 +172,10 @@
         <p><strong>2. Fente.</strong> Maintenez le coup d'arme puis relâchez : elle brise la garde du mercenaire.</p>
         <p><strong>3. Carquois.</strong> Les flèches sont comptées. Celles qui se plantent dans le bois ou la pierre se ramassent en passant dessus.</p>
         <p><strong>4. Ponts de bois.</strong> Ils craquent si l'on s'y attarde, puis se rebâtissent. Les plateformes fines se traversent par en dessous.</p>
-        <p><strong>5. Herse.</strong> Vainquez toutes les vagues et la herse s'ouvre à l'est. Les coffres livrent des deniers pour l'Armurier.</p>
+        <p><strong>5. Se baisser.</strong> Maintenez bas : le corps est plus court, les flèches et les coups hauts passent au-dessus de vous (« Esquive »). Les ennemis finissent par viser bas : un balayage rouge au ras du sol se saute ou se roule. Bouclier levé en position basse, la garde est plus solide. Les orbes des sophistes et les ondes de choc ne s'évitent pas ainsi.</p>
+        <p><strong>6. Herse.</strong> Vainquez toutes les vagues et la herse s'ouvre à l'est. Les coffres livrent des deniers pour l'Armurier.</p>
       </div>
-      <div class="row-end"><button type="button" class="primary" id="btn-rules-back">Fermer</button></div>
+      <div class="row-end"><button type="button" class="primary" id="btn-rules-back" data-back>Fermer</button></div>
     </div>
   </section>
 
@@ -187,6 +196,7 @@
   <div class="footer-version" id="app-version">Gladius Arcis</div>
   <noscript>Ce jeu a besoin de JavaScript.</noscript>
 </div>
+<script src="js/intro.js"></script>
 <script src="js/socle.js"></script>
 <script src="js/tactile.js"></script>
 <script src="js/donnees.js"></script>
@@ -198,6 +208,7 @@
 <script src="js/rendu.js"></script>
 <script src="js/campagne.js"></script>
 <script src="js/interface.js"></script>
+<script src="js/carte.js"></script>
 <script src="js/jeu.js"></script>
 <script src="js/extras.js"></script>
 </body>

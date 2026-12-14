@@ -43,24 +43,33 @@ await page.goto('http://localhost:' + server.address().port + '/');
 await page.waitForFunction(() => window.__gladius);
 let fails = 0;
 const check = (name, ok, extra) => { console.log((ok ? 'ok    ' : 'ECHEC ') + name + (extra ? ' : ' + extra : '')); if (!ok) fails++; };
-const press = async (pad, n, ms = 120) => { await page.evaluate(({ pad, n }) => { window.__pads[pad].buttons[n].pressed = true; }, { pad, n }); await page.waitForTimeout(ms); await page.evaluate(({ pad, n }) => { window.__pads[pad].buttons[n].pressed = false; }, { pad, n }); await page.waitForTimeout(120); };
+// a press lasts a number of drawn frames (never fewer than 3), so that a slow software rendering cannot miss it
+const press = async (pad, n, ms = 120) => {
+  const frames = Math.max(3, Math.ceil(ms / 40));
+  await page.evaluate(({ pad, n, frames }) => new Promise((res) => {
+    const wait = (k, f) => (k <= 0 ? f() : requestAnimationFrame(() => wait(k - 1, f)));
+    window.__pads[pad].buttons[n].pressed = true;
+    wait(frames, () => { window.__pads[pad].buttons[n].pressed = false; res(); });
+  }), { pad, n, frames });
+  await page.waitForTimeout(150);
+};
 
 // ---- gamepad in the menus
 check('manette absente : 0 détectée', await page.evaluate(() => document.getElementById('hud-pads').textContent) === '0');
 await page.evaluate(() => { window.__padCount = 1; });
-await page.waitForTimeout(300);
+await page.waitForTimeout(700); // a menu ignores the pad for a moment after it opens
 check('manette connectée : 1 détectée (le fantôme est ignoré)', await page.evaluate(() => document.getElementById('hud-pads').textContent) === '1');
-await press(0, 13, 220);   // down
+await press(0, 13);   // down
 const focused = await page.evaluate(() => (document.querySelector('.overlay:not(.hidden) button.focused') || {}).textContent);
 check('menu : croix bas déplace le focus', /deux gardiens/.test(focused || ''), focused);
-await press(0, 0, 220);    // A
+await press(0, 0);    // A
 check('menu : A valide (écran de préparation)', await page.evaluate(() => !document.getElementById('screen-setup').classList.contains('hidden')));
 
 // ---- gamepad in play
 await page.evaluate(() => { const g = window.__gladius; g.startCampaign(1, false); });
 await page.waitForTimeout(400);
 const snapshot = () => page.evaluate(() => { const p = window.__gladius.game.players[0]; return { x: p.x, y: p.y, vy: p.vy, state: p.state, quiver: p.quiver, parryCd: p.parryCd, dodgeCd: p.dodgeCd, onGround: p.onGround, hp: p.hp }; });
-const sample = async (setup, ms = 300) => {
+const sample = async (setup, ms = 500) => {
   await page.evaluate(() => { window.__log = []; window.__iv = setInterval(() => { const p = window.__gladius.game.players[0]; window.__log.push({ state: p.state, vy: p.vy, quiver: p.quiver, sw: p.swing ? p.swing.t : null }); }, 16); });
   await setup();
   await page.waitForTimeout(ms);
@@ -115,7 +124,7 @@ const j1 = await page.evaluate(() => window.__gladius.game.players[0].x);
 await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(400); await page.keyboard.up('ArrowLeft');
 const two3 = await page.evaluate(() => window.__gladius.game.players.map((p) => p.x));
 check('2 joueurs : la flèche gauche ne bouge que J2', Math.abs(two3[0] - j1) < 3 && two3[1] < two2[1] - 30);
-await page.keyboard.down('Enter'); await page.waitForTimeout(120);
+await page.keyboard.down('Enter'); await page.waitForTimeout(250);
 const vy2 = await page.evaluate(() => window.__gladius.game.players[1].vy);
 await page.keyboard.up('Enter');
 check('2 joueurs : Entrée fait sauter J2', vy2 < -50, 'vy ' + vy2.toFixed(0));

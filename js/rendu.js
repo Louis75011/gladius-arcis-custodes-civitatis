@@ -409,8 +409,22 @@ function limb(g, x0, y0, a1, l1, a2, l2, w, col, out) {
   return { x1, y1, x2, y2 };
 }
 
+/* Crouched poses ("duck", "duckrun", "duckparry", "duckshoot", "duckattack"): the hips drop (negative crouch), the
+   torso is shortened (sq) and the legs fold, whatever the upper body does. The body is CROUCH_H tall, feet fixed. */
 function poseOf(anim, ph, k) {
-  const P = { lean: 0, bob: 0, crouch: 0, lf1: 0.05, lf2: 0.0, lb1: -0.08, lb2: -0.05, af1: 0.4, af2: 1.0, ab1: -0.15, ab2: 0.2, w: 2.4, shield: 0, tuck: 0, aim: 0 };
+  if (anim.indexOf("duck") !== 0) return poseBase(anim, ph, k);
+  const sub = anim === "duck" || anim === "duckrun" ? "idle" : anim.slice(4);
+  const P = poseBase(sub, ph, k);
+  const TAU = Math.PI * 2;
+  P.crouch = -11; P.sq = 6; P.bob *= 0.4; P.lean = Math.max(P.lean, 0.3);
+  P.lf1 = 1.0; P.lf2 = -0.97; P.lb1 = 0.85; P.lb2 = -1.1;
+  if (anim === "duckrun") { const s = Math.sin(ph * TAU); P.lf1 += s * 0.25; P.lb1 -= s * 0.25; P.af1 = 0.6 - s * 0.3; P.af2 = P.af1 + 0.7; }
+  if (anim === "duck") { P.af1 = 0.5; P.af2 = 1.1; }
+  return P;
+}
+
+function poseBase(anim, ph, k) {
+  const P = { lean: 0, bob: 0, crouch: 0, sq: 0, lf1: 0.05, lf2: 0.0, lb1: -0.08, lb2: -0.05, af1: 0.4, af2: 1.0, ab1: -0.15, ab2: 0.2, w: 2.4, shield: 0, tuck: 0, aim: 0 };
   const TAU = Math.PI * 2;
   switch (anim) {
     case "idle": { const b = Math.sin(ph * TAU); P.bob = b * 0.9; P.af1 = 0.4 + b * 0.05; break; }
@@ -443,6 +457,7 @@ function poseOf(anim, ph, k) {
     case "parry": P.crouch = 3; P.af1 = 1.2; P.af2 = 2.7; P.w = 3.14; P.shield = 1; P.lf1 = 0.5; P.lf2 = 0.4; P.lb1 = -0.4; P.lb2 = -0.5; P.lean = 0.1; break;
     case "shoot": P.af1 = 1.57; P.af2 = 1.57; P.ab1 = 1.45; P.ab2 = 1.57; P.lean = 0.05 + ph * 0.0; P.aim = 1; P.lf1 = 0.3; P.lb1 = -0.3; break;
     case "aim": P.af1 = 1.5; P.af2 = 1.57; P.ab1 = 1.4; P.ab2 = 1.57; P.aim = 1; P.crouch = 1; break;
+    case "windlow": P.af1 = 1.0; P.af2 = 1.5; P.w = 2.2 + Math.sin(ph * 24) * 0.05; P.lean = 0.28; P.crouch = -6; P.sq = 3; P.lf1 = 0.7; P.lf2 = -1.1; P.lb1 = 0.5; P.lb2 = -1.1; break;
     case "windup": P.af1 = 2.8 + Math.sin(ph * 24) * 0.05; P.af2 = P.af1 + 0.2; P.w = 3.3; P.lean = -0.15; P.lb1 = -0.35; P.lf1 = 0.2; break;
     case "hurt": P.lean = -0.3; P.af1 = 2.2; P.af2 = 2.6; P.ab1 = -1.6; P.ab2 = -2.0; P.w = 3.0; P.lf1 = 0.5; P.lb1 = -0.7; P.lb2 = -0.9; break;
     case "tuck": P.crouch = 7; P.lf1 = 1.6; P.lf2 = 0.3; P.lb1 = 1.4; P.lb2 = 0.2; P.af1 = 1.3; P.af2 = 2.0; P.ab1 = 1.0; P.ab2 = 1.8; P.lean = 0.5; break;
@@ -528,7 +543,7 @@ function drawFighter(g, spec, P, scale, opts) {
   const cloth = spec.cloth, armor = spec.armor, trim = spec.trim, skin = "#e2b88c";
   const hipY = -17 - P.crouch + P.bob * 0.5;
   const lean = P.lean;
-  const shX = lean * 12, shY = hipY - 17 + P.bob * 0.4;
+  const shX = lean * 12, shY = hipY - (17 - (P.sq || 0)) + P.bob * 0.4;
   // cape or robe behind
   if (spec.cape) {
     g.fillStyle = spec.cape; g.strokeStyle = ol; g.lineWidth = 1.5;
@@ -654,8 +669,8 @@ function getSprite(kind, id, anim, k, frame, nframes, flash) {
 const warmQueue = [];
 function queueWarm(kind, id) {
   const list = [["idle", 0, 6], ["run", 0, 8], ["jump", 0, 1], ["fall", 0, 1], ["hurt", 0, 1], ["attack", 0, 8], ["attack", 1, 8], ["attack", 2, 8]];
-  if (kind === "p") list.push(["shoot", 0, 1], ["parry", 0, 1], ["tuck", 0, 1], ["lunge", 0, 1], ["climb", 0, 6]);
-  else list.push(["aim", 0, 6], ["cast", 0, 6], ["windup", 0, 4]);
+  if (kind === "p") list.push(["shoot", 0, 1], ["parry", 0, 1], ["tuck", 0, 1], ["lunge", 0, 1], ["climb", 0, 6], ["duck", 0, 1], ["duckrun", 0, 6], ["duckparry", 0, 1], ["duckshoot", 0, 1]);
+  else list.push(["aim", 0, 6], ["cast", 0, 6], ["windup", 0, 4], ["windlow", 0, 4]);
   list.forEach(([a, k, n]) => {
     for (let f = 0; f < n; f++) {
       warmQueue.push([kind, id, a, k, f, n, false]);
@@ -671,6 +686,14 @@ function warmStep(budgetMs) {
 /* picks the animation of a player or an enemy */
 function playerAnim(p) {
   if (p.climbing) return ["climb", 0, Math.floor(p.animT * 6) % 6, 6];
+  if (p.crouch && p.state !== "dodge" && p.state !== "hurt") {
+    if (p.state === "attack") { const s = p.swing; const u = s ? s.t / (s.wind + s.act + s.rec) : 0; return ["duckattack", s ? s.k : 0, Math.min(7, Math.floor(u * 8)), 8]; }
+    if (p.state === "lunge") return ["duckattack", 2, 5, 8];
+    if (p.state === "parry") return ["duckparry", 0, 0, 1];
+    if (p.shootT > 0) return ["duckshoot", 0, 0, 1];
+    if (Math.abs(p.vx) > 20) return ["duckrun", 0, Math.floor(p.animT * 8) % 6, 6];
+    return ["duck", 0, 0, 1];
+  }
   switch (p.state) {
     case "attack": { const s = p.swing; const u = s ? s.t / (s.wind + s.act + s.rec) : 0; return ["attack", s ? s.k : 0, Math.min(7, Math.floor(u * 8)), 8]; }
     case "lunge": return ["lunge", 0, 0, 1];
@@ -691,11 +714,11 @@ function enemyAnim(e) {
     if (d.ai === "melee" || d.ai === "guard" || d.ai === "boss") {
       if (e.atkName === "volley") return ["aim", 0, 0, 1];
       if (e.atkName === "orbs" || e.atkName === "summon" || e.atkName === "blink") return ["cast", 0, Math.floor(e.anim * 10) % 6, 6];
-      return ["windup", 0, Math.floor(e.anim * 14) % 4, 4];
+      return [e.low && e.atkName !== "slam" && e.atkName !== "volley" ? "windlow" : "windup", 0, Math.floor(e.anim * 14) % 4, 4];
     }
   }
   if (e.st === "aim") return [d.ai === "caster" ? "cast" : "aim", 0, Math.floor(e.anim * 10) % 6, 6];
-  if (e.st === "strike" || e.st === "act") return ["attack", e.atkName === "slam" ? 0 : 2, 5, 8];
+  if (e.st === "strike" || e.st === "act") return ["attack", e.atkName === "slam" ? 0 : e.low ? 1 : 2, 5, 8];
   if (e.st === "recover") return ["attack", 0, 6, 8];
   if (!e.onGround && !d.flying) return ["jump", 0, 0, 1];
   if (Math.abs(e.vx) > 20) return ["run", 0, Math.floor(e.anim * (e.type === "furieux" ? 13 : 8)) % 8, 8];
@@ -918,6 +941,13 @@ function drawEntities() {
       ctx.fillText("!", cx, e.y - 8 - Math.sin(game.time * 20) * 2);
       if (e.def.ai === "ranged") { ctx.strokeStyle = "rgba(255,80,60,0.35)"; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(cx, e.y + 14); ctx.lineTo(cx + e.face * 130, e.y + 6); ctx.stroke(); ctx.setLineDash([]); }
       if (e.atkName === "slam") { ctx.fillStyle = "rgba(255,60,40,0.22)"; ctx.fillRect(cx - 100, FLOOR_ROW * TILE - 4, 200, 4); }
+      // a low sweep is announced by a red strip at leg height (jump or roll it; ducking does not help)
+      if (e.low && e.st === "windup" && e.def.ai !== "caster" && e.atkName !== "slam" && e.atkName !== "volley" && e.atkName !== "orbs") {
+        const reach = e.atkName === "charge" ? e.def.reach * 0.7 : e.def.reach;
+        const x0 = e.face > 0 ? cx : cx - reach;
+        ctx.fillStyle = "rgba(255,70,50,0.28)"; ctx.fillRect(x0, feet - e.h * 0.5, reach, e.h * 0.5);
+        ctx.strokeStyle = "rgba(255,120,90,0.7)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(x0 + 0.5, feet - e.h * 0.5, reach - 1, e.h * 0.5); ctx.setLineDash([]);
+      }
     }
     if (e.burn > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(art.glow, cx - 24, e.y - 4, 48, 48); ctx.restore(); }
     if (e.hp < e.maxHp && !e.def.boss) {
@@ -955,7 +985,7 @@ function drawEntities() {
       ctx.strokeStyle = "rgba(255,255,255," + (0.55 - u * 0.35) + ")"; ctx.lineWidth = 3;
       ctx.beginPath();
       const a0 = p.swing.k === 1 ? 0.9 : -1.2, a1 = p.swing.k === 1 ? -0.9 : 1.1;
-      const ox = cx + p.face * 4, oy = p.y + 18;
+      const ox = cx + p.face * 4, oy = p.y + (p.crouch ? 10 : 18);
       ctx.arc(ox, oy, reach * 0.8, p.face > 0 ? a0 : Math.PI - a0, p.face > 0 ? a1 : Math.PI - a1, p.face > 0 ? a1 < a0 : a1 > a0);
       ctx.stroke();
       ctx.drawImage(art.glow, cx + p.face * reach * 0.8 - 14, p.y + 18 - 14, 28, 28);
